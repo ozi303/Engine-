@@ -1,9 +1,15 @@
 name: Build Debug APK From Uploaded ZIP
 on:
 push:
-branches: [ main, master ]
+branches:
+- main
+- master
+- utama
 pull_request:
-branches: [ main, master ]
+branches:
+- main
+- master
+- utama
 workflow_dispatch:
 jobs:
 build-from-zip:
@@ -18,7 +24,6 @@ run: |
 set -euo pipefail
 rm -rf extracted_work build_root
 mkdir -p extracted_work build_root
-# Locate the newest .zip file in the repository root
 ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1 || true)
 if [ -z "$ZIP_FILE" ]; then
 echo "Error: No .zip file found in repository root."
@@ -26,7 +31,6 @@ exit 1
 fi
 echo "Extracting archive: $ZIP_FILE"
 unzip -q "$ZIP_FILE" -d extracted_work
-# Find the directory containing both android-app and native
 PROJECT_DIR=$(find extracted_work -maxdepth 4 -type d -name "android-app" -exec dirname {} ; | head -n 1 || true)
 if [ -z "$PROJECT_DIR" ]; then
 echo "Error: Could not find android-app directory inside extracted ZIP."
@@ -35,9 +39,7 @@ exit 1
 fi
 echo "Found project root at: $PROJECT_DIR"
 cp -r "$PROJECT_DIR"/. build_root/
-# Remove AI Studio internal artifact/cache folders if present
 rm -rf build_root/.aistudio build_root/node_modules build_root/dist
-# Verify expected C++17 & Android NDK project files exist
 test -f "build_root/native/CMakeLists.txt"
 test -f "build_root/android-app/app/build.gradle.kts"
 test -f "build_root/android-app/settings.gradle.kts"
