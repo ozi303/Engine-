@@ -1,9 +1,15 @@
 name: Build Debug APK
 on:
 push:
-branches: [main, master, utama]
+branches:
+- main
+- master
+- utama
 pull_request:
-branches: [main, master, utama]
+branches:
+- main
+- master
+- utama
 workflow_dispatch:
 jobs:
 build:
