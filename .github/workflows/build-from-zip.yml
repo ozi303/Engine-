@@ -13,7 +13,7 @@ branches:
 workflow_dispatch:
 jobs:
 build-from-zip:
-name: Extract ZIP & Assemble C++17 NDK APK
+name: Extract ZIP and Assemble Cpp17 NDK APK
 runs-on: ubuntu-latest
 steps:
 - name: Checkout repository
@@ -64,7 +64,7 @@ sdkmanager
 uses: gradle/actions/setup-gradle@v4
 with:
 gradle-version: '8.10.2'
-- name: Build Debug APK with C++17 NDK
+- name: Build Debug APK with Cpp17 NDK
 run: |
 set -euo pipefail
 gradle -p build_root/android-app assembleDebug --no-daemon --stacktrace
