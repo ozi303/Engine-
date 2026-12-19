@@ -1,0 +1,75 @@
+name: Build Debug APK From Uploaded ZIP
+on:
+push:
+branches: [ main, master ]
+pull_request:
+branches: [ main, master ]
+workflow_dispatch:
+jobs:
+build-from-zip:
+name: Extract ZIP & Assemble C++17 NDK APK
+runs-on: ubuntu-latest
+steps:
+- name: Checkout repository
+uses: actions/checkout@v4
+- name: Extract uploaded ZIP archive
+shell: bash
+run: |
+set -euo pipefail
+rm -rf extracted_work build_root
+mkdir -p extracted_work build_root
+# Locate the newest .zip file in the repository root
+ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1 || true)
+if [ -z "$ZIP_FILE" ]; then
+echo "Error: No .zip file found in repository root."
+exit 1
+fi
+echo "Extracting archive: $ZIP_FILE"
+unzip -q "$ZIP_FILE" -d extracted_work
+# Find the directory containing both android-app and native
+PROJECT_DIR=$(find extracted_work -maxdepth 4 -type d -name "android-app" -exec dirname {} ; | head -n 1 || true)
+if [ -z "$PROJECT_DIR" ]; then
+echo "Error: Could not find android-app directory inside extracted ZIP."
+find extracted_work -maxdepth 3
+exit 1
+fi
+echo "Found project root at: $PROJECT_DIR"
+cp -r "$PROJECT_DIR"/. build_root/
+# Remove AI Studio internal artifact/cache folders if present
+rm -rf build_root/.aistudio build_root/node_modules build_root/dist
+# Verify expected C++17 & Android NDK project files exist
+test -f "build_root/native/CMakeLists.txt"
+test -f "build_root/android-app/app/build.gradle.kts"
+test -f "build_root/android-app/settings.gradle.kts"
+- name: Set up JDK 17
+uses: actions/setup-java@v4
+with:
+distribution: temurin
+java-version: '17'
+- name: Set up Android SDK
+uses: android-actions/setup-android@v3
+- name: Install Android 35 SDK, NDK 27, and CMake 3.22.1
+run: |
+set -euo pipefail
+yes | sdkmanager --licenses > /dev/null || true
+sdkmanager 
+"platform-tools" 
+"platforms;android-35" 
+"build-tools;35.0.0" 
+"ndk;27.2.12479018" 
+"cmake;3.22.1"
+- name: Set up Gradle 8.10.2
+uses: gradle/actions/setup-gradle@v4
+with:
+gradle-version: '8.10.2'
+- name: Build Debug APK with C++17 NDK
+run: |
+set -euo pipefail
+gradle -p build_root/android-app assembleDebug --no-daemon --stacktrace
+- name: Upload app-debug.apk artifact
+uses: actions/upload-artifact@v4
+with:
+name: liquid-glass-debug-apk
+path: build_root/android-app/app/build/outputs/apk/debug/app-debug.apk
+if-no-files-found: error
+retention-days: 14
